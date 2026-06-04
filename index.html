@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RAKIB.OS — Master Command Center</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide-react@0.383.0/dist/umd/lucide-react.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #080808; }
+  ::-webkit-scrollbar { width: 4px; } 
+  ::-webkit-scrollbar-track { background: #111; }
+  ::-webkit-scrollbar-thumb { background: #333; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const {
+  Activity, Zap, GitBranch, Terminal,
+  Brain, CheckSquare, Square, Plus, Send,
+  ChevronRight, Radio, Smartphone,
+  Globe, Layers, Shield
+} = LucideReact;
+
+// ─── CONFIG — drop your URL here ─────────────────────────────────────────────
+const APPS_SCRIPT_URL = "YOUR_APPS_SCRIPT_URL_HERE";
+
+async function fetchDashboardData() {
+  const res = await fetch(`${APPS_SCRIPT_URL}?action=get`);
+  return res.json();
+}
+async function postToSheet(payload) {
+  return fetch(APPS_SCRIPT_URL, {
+    method: "POST",
+    mode: "no-cors",
+    body: JSON.stringify(payload),
+  });
+}
+
+// ─── MOCK DATA ────────────────────────────────────────────────────────────────
+const MOCK = {
+  stats: { deploymentsThisWeek: 14, activeWorkflows: 3, assetsGenerated: 87, uptimePercent: 99.4 },
+  heatmap: Array.from({ length: 24 }, (_, h) => ({
+    hour: h,
+    value: [0,0,0,0,0,1,2,3,4,5,4,6,7,8,6,5,9,10,8,6,4,3,2,1][h],
+  })),
+  deployments: [
+    { id:1, name:"RAWx ENGINE — Liquid Refactor",        env:"Web",     repo:"handfilm.myshopify.com",    time:"2h ago",   status:"live",   branch:"main"   },
+    { id:2, name:"HANDFILM Bloom — CRT UI Push",         env:"Web",     repo:"github/handfilm-bloom",     time:"5h ago",   status:"live",   branch:"deploy" },
+    { id:3, name:"H&H Nexus — Apps Script Rebuild",      env:"Script",  repo:"drive.google.com/scripts",  time:"Yesterday",status:"live",   branch:"v2"     },
+    { id:4, name:"RAWx Pendulum Campaign — Asset Sync",  env:"Web",     repo:"handsandhead.myshopify.com",time:"2d ago",   status:"live",   branch:"main"   },
+    { id:5, name:"Make.com → Shopify Pipeline",          env:"Script",  repo:"make.com/scenario/847",     time:"3d ago",   status:"paused", branch:"prod"   },
+    { id:6, name:"APK Build — H&H Mobile Viewer",        env:"Android", repo:"github/hh-android",         time:"5d ago",   status:"draft",  branch:"v0.3"   },
+  ],
+  aiAssets: [
+    { id:1, type:"Article", title:"Bengal Textile Heritage — SEO Long Form",    engine:"Claude", tokens:"3,840", time:"1h ago",   status:"published" },
+    { id:2, type:"Image",   title:"Laxmi — Hypnotic Pendulum Series #07",       engine:"Grok",   res:"8K",       time:"3h ago",   status:"vault"     },
+    { id:3, type:"Article", title:"RAWx Brand Origin — Narrative Copy",         engine:"Gemini", tokens:"2,110", time:"6h ago",   status:"draft"     },
+    { id:4, type:"Image",   title:"H&H Nexus — Supply Chain Schematic",         engine:"Grok",   res:"4K",       time:"Yesterday",status:"vault"     },
+    { id:5, type:"Prompt",  title:"Laxmi Character Consistency Pack v3",        engine:"Claude", tokens:"890",   time:"2d ago",   status:"active"    },
+    { id:6, type:"Article", title:"Make.com Zero-Touch Pipeline — Tutorial",    engine:"Claude", tokens:"4,200", time:"3d ago",   status:"published" },
+  ],
+  skills: [
+    { id:1, name:"Bunny Stream CDN Integration",              category:"Infrastructure", date:"Jun 3, 2026",  level:3 },
+    { id:2, name:"Shopify Liquid — Serverless Video Engine",  category:"Shopify",        date:"May 28, 2026", level:4 },
+    { id:3, name:"AI Character Consistency Prompting",        category:"AI/ML",          date:"May 20, 2026", level:4 },
+    { id:4, name:"Make.com → Claude API Pipeline",            category:"Automation",     date:"May 14, 2026", level:5 },
+    { id:5, name:"GitHub Pages Static Deployment",            category:"DevOps",         date:"May 7, 2026",  level:2 },
+    { id:6, name:"Google Apps Script Web App API",            category:"Backend",        date:"Apr 29, 2026", level:3 },
+    { id:7, name:"HTML5 Canvas Ad Preview Tools",             category:"Frontend",       date:"Apr 21, 2026", level:3 },
+    { id:8, name:"Jellyfin Self-Hosted Media Server",         category:"Infrastructure", date:"Apr 10, 2026", level:2 },
+  ],
+  tasks: [
+    { id:1, text:"Publish RAWx digital product to Shopify — automation blueprint", done:false, priority:"high" },
+    { id:2, text:"Wire Apps Script endpoint to Bloom tracker app",                 done:false, priority:"high" },
+    { id:3, text:"Finalize Laxmi Pendulum Series — 10-frame sequence",             done:false, priority:"med"  },
+    { id:4, text:"Migrate H&H Nexus content calendar to new template",            done:true,  priority:"med"  },
+    { id:5, text:"Audit Make.com scenarios — remove stale triggers",               done:false, priority:"low"  },
+    { id:6, text:"Update Bunny Stream library metadata sync script",               done:true,  priority:"med"  },
+  ],
+};
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+const envIcon  = e => e==="Android" ? <Smartphone size={11}/> : e==="Script" ? <Terminal size={11}/> : <Globe size={11}/>;
+const envColor = e => e==="Android" ? "text-emerald-400 bg-emerald-400/10 border-emerald-400/30"
+                    : e==="Script"  ? "text-violet-400 bg-violet-400/10 border-violet-400/30"
+                                    : "text-orange-400 bg-orange-400/10 border-orange-400/30";
+const statusDot  = s => s==="live" ? "bg-orange-400" : s==="paused" ? "bg-yellow-500" : "bg-zinc-600";
+const aiTypeColor= t => t==="Image"  ? "text-cyan-400 border-cyan-400/30 bg-cyan-400/10"
+                      : t==="Prompt" ? "text-violet-400 border-violet-400/30 bg-violet-400/10"
+                                     : "text-orange-400 border-orange-400/30 bg-orange-400/10";
+const skillLevel = l => Array.from({length:5},(_,i)=>(
+  <span key={i} style={{display:"inline-block",width:6,height:12,marginRight:2,background:i<l?"#fb923c":"#3f3f46"}}/>
+));
+const catColor   = c => ({Infrastructure:"text-cyan-400",Shopify:"text-green-400","AI/ML":"text-violet-400",
+  Automation:"text-orange-400",DevOps:"text-yellow-400",Backend:"text-blue-400",Frontend:"text-pink-400"})[c]||"text-zinc-400";
+const priorityBar= p => p==="high"?"bg-orange-500":p==="med"?"bg-yellow-600":"bg-zinc-600";
+
+function Pulse() {
+  return (
+    <span style={{position:"relative",display:"inline-flex",width:8,height:8}}>
+      <span style={{position:"absolute",inset:0,borderRadius:"50%",background:"#fb923c",opacity:.75,animation:"ping 1s cubic-bezier(0,0,.2,1) infinite"}}/>
+      <span style={{position:"relative",borderRadius:"50%",width:8,height:8,background:"#fb923c"}}/>
+    </span>
+  );
+}
+
+function StatCard({icon,label,value,sub,accent}) {
+  return (
+    <div className="relative border border-zinc-800 bg-zinc-950 p-4 overflow-hidden group hover:border-orange-500/40 transition-colors duration-300">
+      <div className="flex items-start justify-between mb-3">
+        <span className="text-zinc-600">{icon}</span>
+        <span className={`text-xs font-mono ${accent||"text-orange-400"}`}>{sub}</span>
+      </div>
+      <div className="font-mono text-3xl font-bold text-white tracking-tight">{value}</div>
+      <div className="text-xs text-zinc-500 mt-1 uppercase tracking-widest">{label}</div>
+    </div>
+  );
+}
+
+function HeatMap({data}) {
+  const max = Math.max(...data.map(d=>d.value));
+  return (
+    <div className="border border-zinc-800 bg-zinc-950 p-4">
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-xs uppercase tracking-widest text-zinc-500 font-mono">24H Activity Pulse</span>
+        <Activity size={14} className="text-orange-500"/>
+      </div>
+      <div className="flex items-end gap-0.5 h-10">
+        {data.map(d=>(
+          <div key={d.hour} title={`${d.hour}:00 — ${d.value} ops`}
+            className="flex-1 transition-all duration-300 cursor-default"
+            style={{height:`${max>0?(d.value/max)*100:4}%`,minHeight:3,
+              background:d.value>7?"#fb923c":d.value>4?"#7c3aed":d.value>1?"#374151":"#1c1c1c"}}
+          />
+        ))}
+      </div>
+      <div className="flex justify-between mt-1">
+        <span className="text-[10px] font-mono text-zinc-700">00:00</span>
+        <span className="text-[10px] font-mono text-zinc-700">12:00</span>
+        <span className="text-[10px] font-mono text-zinc-700">23:00</span>
+      </div>
+    </div>
+  );
+}
+
+function DeploymentFeed({items}) {
+  return (
+    <div className="border border-zinc-800 bg-zinc-950">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+        <div className="flex items-center gap-2">
+          <GitBranch size={14} className="text-orange-500"/>
+          <span className="text-xs uppercase tracking-widest text-zinc-400 font-mono">Deployment Feed</span>
+        </div>
+        <Pulse/>
+      </div>
+      <div className="divide-y divide-zinc-900">
+        {items.map(d=>(
+          <div key={d.id} className="flex items-start gap-3 px-4 py-3 hover:bg-zinc-900/50 transition-colors">
+            <div className={`w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0 ${statusDot(d.status)}`}/>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm text-zinc-200 font-medium truncate">{d.name}</span>
+                <span className={`inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 border rounded ${envColor(d.env)}`}>
+                  {envIcon(d.env)} {d.env}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-[11px] text-zinc-600 font-mono truncate">{d.repo}</span>
+                <ChevronRight size={10} className="text-zinc-700 flex-shrink-0"/>
+                <span className="text-[11px] text-zinc-600 font-mono">{d.branch}</span>
+              </div>
+            </div>
+            <span className="text-[11px] font-mono text-zinc-600 flex-shrink-0 mt-0.5">{d.time}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AIAssetLog({items}) {
+  return (
+    <div className="border border-zinc-800 bg-zinc-950">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+        <div className="flex items-center gap-2">
+          <Brain size={14} className="text-violet-400"/>
+          <span className="text-xs uppercase tracking-widest text-zinc-400 font-mono">AI Asset Vault</span>
+        </div>
+        <span className="text-[10px] font-mono text-zinc-600">{items.length} ASSETS</span>
+      </div>
+      <div className="divide-y divide-zinc-900">
+        {items.map(a=>(
+          <div key={a.id} className="flex items-center gap-3 px-4 py-3 hover:bg-zinc-900/50 transition-colors">
+            <div className={`text-[10px] font-mono px-1.5 py-0.5 border rounded flex-shrink-0 ${aiTypeColor(a.type)}`}>
+              {a.type.toUpperCase()}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm text-zinc-200 truncate">{a.title}</div>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-[10px] font-mono text-zinc-600">{a.engine}</span>
+                <span className="text-zinc-800">·</span>
+                <span className="text-[10px] font-mono text-zinc-600">{a.res||a.tokens}</span>
+              </div>
+            </div>
+            <div className="flex flex-col items-end gap-1">
+              <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                a.status==="published"?"text-green-400 bg-green-400/10":
+                a.status==="active"?"text-orange-400 bg-orange-400/10":
+                a.status==="vault"?"text-cyan-400 bg-cyan-400/10":"text-zinc-500 bg-zinc-800"}`}>{a.status}</span>
+              <span className="text-[10px] font-mono text-zinc-700">{a.time}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function KnowledgeMatrix({items,onAdd}) {
+  const [input,setInput] = useState("");
+  const [cat,setCat]     = useState("Frontend");
+  const [loading,setLoading] = useState(false);
+  const cats = ["Frontend","Backend","AI/ML","Shopify","Automation","DevOps","Infrastructure"];
+  const submit = async () => {
+    if (!input.trim()) return;
+    setLoading(true);
+    await onAdd({name:input,category:cat});
+    setInput(""); setLoading(false);
+  };
+  return (
+    <div className="border border-zinc-800 bg-zinc-950">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+        <div className="flex items-center gap-2">
+          <Layers size={14} className="text-cyan-400"/>
+          <span className="text-xs uppercase tracking-widest text-zinc-400 font-mono">Knowledge Matrix</span>
+        </div>
+        <span className="text-[10px] font-mono text-zinc-600">{items.length} NODES</span>
+      </div>
+      <div className="px-4 py-3 border-b border-zinc-800/60 bg-zinc-900/30">
+        <div className="flex gap-2 mb-2">
+          <input className="flex-1 bg-zinc-900 border border-zinc-700 text-sm text-zinc-200 font-mono px-3 py-2 focus:outline-none focus:border-orange-500/60 placeholder-zinc-700"
+            placeholder="+ LOG NEW SKILL ACQUISITION" value={input}
+            onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&submit()}/>
+          <button onClick={submit} disabled={loading}
+            className="px-3 py-2 bg-orange-500 hover:bg-orange-400 disabled:bg-zinc-700 text-black text-xs font-mono font-bold transition-colors flex items-center gap-1">
+            {loading?<Radio size={12} className="animate-spin"/>:<Send size={12}/>}
+          </button>
+        </div>
+        <div className="flex gap-1 flex-wrap">
+          {cats.map(c=>(
+            <button key={c} onClick={()=>setCat(c)}
+              className={`text-[10px] font-mono px-2 py-0.5 border transition-colors ${
+                cat===c?"border-orange-500/50 text-orange-400 bg-orange-500/10":"border-zinc-800 text-zinc-600 hover:border-zinc-600"}`}>
+              {c}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="divide-y divide-zinc-900">
+        {items.map(s=>(
+          <div key={s.id} className="flex items-center gap-3 px-4 py-3 hover:bg-zinc-900/50 transition-colors">
+            <div className="flex items-center flex-shrink-0">{skillLevel(s.level)}</div>
+            <div className="flex-1 min-w-0"><span className="text-sm text-zinc-200">{s.name}</span></div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <span className={`text-[10px] font-mono ${catColor(s.category)}`}>{s.category}</span>
+              <span className="text-[10px] font-mono text-zinc-700 hidden sm:block">{s.date}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TaskQueue({items,onToggle,onAdd}) {
+  const [input,setInput] = useState("");
+  const add = async () => { if(!input.trim()) return; await onAdd(input); setInput(""); };
+  const open = items.filter(t=>!t.done), done = items.filter(t=>t.done);
+  return (
+    <div className="border border-zinc-800 bg-zinc-950">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+        <div className="flex items-center gap-2">
+          <CheckSquare size={14} className="text-orange-500"/>
+          <span className="text-xs uppercase tracking-widest text-zinc-400 font-mono">Execution Queue</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-mono text-orange-400">{open.length} OPEN</span>
+          <span className="text-zinc-700">·</span>
+          <span className="text-[10px] font-mono text-zinc-600">{done.length} DONE</span>
+        </div>
+      </div>
+      <div className="flex px-4 py-3 border-b border-zinc-800/60 bg-zinc-900/30">
+        <input className="flex-1 bg-zinc-900 border border-zinc-700 text-sm text-zinc-200 font-mono px-3 py-2 focus:outline-none focus:border-orange-500/60 placeholder-zinc-700"
+          placeholder="+ QUEUE NEW TASK" value={input}
+          onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&add()}/>
+        <button onClick={add} className="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-400 hover:text-white transition-colors">
+          <Plus size={14}/>
+        </button>
+      </div>
+      <div className="divide-y divide-zinc-900">
+        {[...open,...done].map(t=>(
+          <div key={t.id} className={`flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-zinc-900/50 transition-colors ${t.done?"opacity-40":""}`}
+            onClick={()=>onToggle(t.id)}>
+            <div className={`w-0.5 self-stretch flex-shrink-0 rounded-full mt-1 ${priorityBar(t.priority)}`} style={{minHeight:14}}/>
+            {t.done
+              ? <CheckSquare size={14} className="text-zinc-600 flex-shrink-0 mt-0.5"/>
+              : <Square      size={14} className="text-zinc-500 flex-shrink-0 mt-0.5"/>}
+            <span className={`text-sm flex-1 leading-relaxed ${t.done?"line-through text-zinc-600":"text-zinc-300"}`}>{t.text}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TopBar({stats}) {
+  const [time,setTime] = useState(new Date());
+  useEffect(()=>{ const id=setInterval(()=>setTime(new Date()),1000); return ()=>clearInterval(id); },[]);
+  return (
+    <div className="border-b border-zinc-800 bg-zinc-950 sticky top-0 z-50">
+      <div className="flex items-center justify-between px-4 sm:px-6 py-3">
+        <div className="flex items-center gap-3">
+          <div className="w-6 h-6 bg-orange-500 flex items-center justify-center flex-shrink-0">
+            <Zap size={14} className="text-black"/>
+          </div>
+          <div>
+            <div className="text-sm font-mono font-bold text-white tracking-widest uppercase">
+              RAKIB<span className="text-orange-500">.</span>OS
+            </div>
+            <div className="text-[10px] font-mono text-zinc-600 hidden sm:block">MASTER COMMAND CENTER — v4.1</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-4 sm:gap-6">
+          <div className="hidden md:flex items-center gap-4">
+            <div className="flex items-center gap-1.5">
+              <Pulse/>
+              <span className="text-[11px] font-mono text-zinc-400">{stats.activeWorkflows} ACTIVE FLOWS</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Shield size={11} className="text-green-400"/>
+              <span className="text-[11px] font-mono text-zinc-400">{stats.uptimePercent}% UPTIME</span>
+            </div>
+          </div>
+          <div className="text-xs font-mono text-zinc-500 tabular-nums">
+            {time.toLocaleTimeString("en-US",{hour12:false})}
+          </div>
+          <div style={{width:6,height:6,borderRadius:"50%",background:"#fb923c",animation:"pulse 2s cubic-bezier(.4,0,.6,1) infinite"}}/>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [data,setData]         = useState(MOCK);
+  const [notification,setNote] = useState(null);
+
+  // ── Uncomment to load live data on mount ──
+  // useEffect(()=>{ fetchDashboardData().then(setData).catch(()=>{}); },[]);
+
+  const notify = (msg) => { setNote(msg); setTimeout(()=>setNote(null),3000); };
+
+  const handleAddSkill = async ({name,category}) => {
+    const s = { id:Date.now(), name, category,
+      date: new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}), level:1 };
+    setData(d=>({...d,skills:[s,...d.skills]}));
+    notify(`Skill logged: ${name}`);
+    // await postToSheet({ action:"addSkill", ...s });
+  };
+  const handleAddTask = async (text) => {
+    const t = { id:Date.now(), text, done:false, priority:"med" };
+    setData(d=>({...d,tasks:[t,...d.tasks]}));
+    notify("Task queued");
+    // await postToSheet({ action:"addTask", ...t });
+  };
+  const handleToggleTask = async (id) => {
+    setData(d=>({...d,tasks:d.tasks.map(t=>t.id===id?{...t,done:!t.done}:t)}));
+    // await postToSheet({ action:"toggleTask", id });
+  };
+
+  return (
+    <div className="min-h-screen bg-[#080808] text-zinc-300" style={{fontFamily:"'DM Mono','Fira Code',monospace"}}>
+      <div className="pointer-events-none fixed inset-0 z-50 opacity-[0.02]"
+        style={{backgroundImage:"repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,.03) 2px,rgba(255,255,255,.03) 4px)"}}/>
+      <TopBar stats={data.stats}/>
+      {notification && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-2 border border-orange-500/50 text-orange-400 text-xs font-mono bg-zinc-950"
+          style={{animation:"fadeIn .2s ease"}}>
+          <Zap size={11}/> {notification}
+        </div>
+      )}
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+          <StatCard icon={<GitBranch size={16}/>} label="Deployments / Week"  value={data.stats.deploymentsThisWeek} sub="↑ 3 vs last wk"/>
+          <StatCard icon={<Radio size={16}/>}     label="Active Workflows"    value={data.stats.activeWorkflows}    sub="LIVE NOW"    accent="text-green-400"/>
+          <StatCard icon={<Brain size={16}/>}     label="AI Assets Generated" value={data.stats.assetsGenerated}    sub="30d rolling" accent="text-violet-400"/>
+          <StatCard icon={<Shield size={16}/>}    label="System Uptime %"     value={`${data.stats.uptimePercent}%`} sub="30d avg"   accent="text-cyan-400"/>
+        </div>
+        <div className="mb-6"><HeatMap data={data.heatmap}/></div>
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+          <div className="xl:col-span-2 flex flex-col gap-4">
+            <DeploymentFeed items={data.deployments}/>
+            <AIAssetLog items={data.aiAssets}/>
+          </div>
+          <div className="flex flex-col gap-4">
+            <TaskQueue items={data.tasks} onToggle={handleToggleTask} onAdd={handleAddTask}/>
+            <KnowledgeMatrix items={data.skills} onAdd={handleAddSkill}/>
+          </div>
+        </div>
+        <div className="flex items-center justify-between mt-8 pt-4 border-t border-zinc-900">
+          <span className="text-[10px] font-mono text-zinc-700">RAKIB.OS · HANDS & HEAD · RAWX · HANDFILM · H&H NEXUS</span>
+          <span className="text-[10px] font-mono text-zinc-700">APPS SCRIPT: DISCONNECTED</span>
+        </div>
+      </div>
+      <style>{`
+        @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes ping    { 75%,100%{transform:scale(2);opacity:0} }
+        @keyframes pulse   { 0%,100%{opacity:1} 50%{opacity:.5} }
+      `}</style>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
