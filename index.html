@@ -2,433 +2,838 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>RAKIB.OS — Master Command Center</title>
-<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://unpkg.com/lucide-react@0.383.0/dist/umd/lucide-react.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Bebas+Neue&display=swap" rel="stylesheet"/>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #080808; }
-  ::-webkit-scrollbar { width: 4px; } 
-  ::-webkit-scrollbar-track { background: #111; }
-  ::-webkit-scrollbar-thumb { background: #333; }
+:root {
+  --bg:      #080808;
+  --bg1:     #0f0f0f;
+  --bg2:     #161616;
+  --bg3:     #1e1e1e;
+  --border:  #2a2a2a;
+  --border2: #333;
+  --txt:     #d4d4d4;
+  --txt2:    #888;
+  --txt3:    #444;
+  --orange:  #f97316;
+  --orange2: #fb923c;
+  --violet:  #a78bfa;
+  --cyan:    #22d3ee;
+  --green:   #4ade80;
+  --yellow:  #facc15;
+  --red:     #f87171;
+  --pink:    #f472b6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:'DM Mono',monospace;font-size:13px;line-height:1.6;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer;font-family:'DM Mono',monospace}
+input{font-family:'DM Mono',monospace}
+
+/* SCANLINE */
+body::before{content:'';pointer-events:none;position:fixed;inset:0;z-index:9999;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,.012) 2px,rgba(255,255,255,.012) 4px)}
+
+/* TOPBAR */
+#topbar{position:sticky;top:0;z-index:100;background:rgba(8,8,8,.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;height:52px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:28px;height:28px;background:var(--orange);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-icon svg{width:14px;height:14px;fill:none;stroke:#000;stroke-width:2.5;stroke-linecap:round}
+.logo-name{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:3px;color:#fff}
+.logo-name span{color:var(--orange)}
+.logo-sub{font-size:9px;color:var(--txt3);letter-spacing:2px;text-transform:uppercase;margin-top:-4px}
+.topbar-right{display:flex;align-items:center;gap:20px}
+.topbar-meta{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--txt2)}
+#clock{font-size:11px;color:var(--txt2);font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--orange);position:relative}
+.pulse-dot::after{content:'';position:absolute;inset:-3px;border-radius:50%;background:var(--orange);opacity:.4;animation:ping 1.4s ease-out infinite}
+@keyframes ping{0%{transform:scale(1);opacity:.4}100%{transform:scale(2.2);opacity:0}}
+
+/* LAYOUT */
+.wrap{max-width:1600px;margin:0 auto;padding:20px 20px 60px}
+.section-title{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--txt3);margin-bottom:12px;
+  display:flex;align-items:center;gap-8px}
+.section-title::before{content:'';display:inline-block;width:12px;height:1px;background:var(--orange);margin-right:8px}
+
+/* GRID HELPERS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gcol2{display:grid;grid-template-columns:2fr 1fr;gap:12px;align-items:start}
+.gcol3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;align-items:start}
+@media(max-width:1100px){.gcol2{grid-template-columns:1fr}.gcol3{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.g2,.g3,.g4,.gcol3{grid-template-columns:1fr}.topbar-meta{display:none}}
+
+/* CARD */
+.card{background:var(--bg1);border:1px solid var(--border);overflow:hidden;position:relative}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;
+  border-bottom:1px solid var(--border);background:var(--bg2)}
+.card-head-left{display:flex;align-items:center;gap:7px}
+.card-icon{width:14px;height:14px;flex-shrink:0}
+.card-label{font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--txt2)}
+.card-meta{font-size:9px;color:var(--txt3);font-variant-numeric:tabular-nums}
+
+/* STAT CARDS */
+.stat-card{background:var(--bg1);border:1px solid var(--border);padding:16px;position:relative;overflow:hidden;
+  transition:border-color .25s}
+.stat-card:hover{border-color:rgba(249,115,22,.35)}
+.stat-card::after{content:'';position:absolute;bottom:0;right:0;width:32px;height:32px;
+  border-bottom:1px solid var(--border);border-right:1px solid var(--border);opacity:.4}
+.stat-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.stat-sub{font-size:9px;letter-spacing:1px}
+.stat-val{font-size:28px;font-weight:500;color:#fff;line-height:1;letter-spacing:-1px}
+.stat-lbl{font-size:9px;color:var(--txt3);text-transform:uppercase;letter-spacing:2px;margin-top:4px}
+
+/* HEATMAP */
+#heatmap{display:flex;align-items:flex-end;gap:2px;height:36px;padding:0 14px 10px}
+.hbar{flex:1;min-height:2px;border-radius:1px;transition:height .3s;cursor:default}
+.hbar:hover{filter:brightness(1.4)}
+
+/* FEED ROWS */
+.feed-row{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);
+  transition:background .15s}
+.feed-row:last-child{border-bottom:none}
+.feed-row:hover{background:var(--bg2)}
+.feed-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.feed-body{flex:1;min-width:0}
+.feed-name{font-size:12px;color:#e4e4e7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed-sub{display:flex;align-items:center;gap:6px;margin-top:2px}
+.feed-repo{font-size:10px;color:var(--txt3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.feed-time{font-size:10px;color:var(--txt3);flex-shrink:0;margin-left:auto;margin-top:4px}
+.tag{display:inline-flex;align-items:center;gap:3px;font-size:9px;padding:1px 6px;border-radius:2px;border:1px solid;letter-spacing:.5px;flex-shrink:0}
+.tag-web{color:var(--orange);background:rgba(249,115,22,.08);border-color:rgba(249,115,22,.25)}
+.tag-script{color:var(--violet);background:rgba(167,139,250,.08);border-color:rgba(167,139,250,.25)}
+.tag-android{color:var(--green);background:rgba(74,222,128,.08);border-color:rgba(74,222,128,.25)}
+
+/* AI ASSET */
+.asset-type{font-size:9px;padding:1px 6px;border-radius:2px;border:1px solid;flex-shrink:0;letter-spacing:.5px}
+.at-article{color:var(--orange);background:rgba(249,115,22,.08);border-color:rgba(249,115,22,.25)}
+.at-image{color:var(--cyan);background:rgba(34,211,238,.08);border-color:rgba(34,211,238,.25)}
+.at-prompt{color:var(--violet);background:rgba(167,139,250,.08);border-color:rgba(167,139,250,.25)}
+.status-badge{font-size:9px;padding:1px 6px;border-radius:2px;letter-spacing:.5px}
+.sb-pub{color:var(--green);background:rgba(74,222,128,.1)}
+.sb-vault{color:var(--cyan);background:rgba(34,211,238,.1)}
+.sb-active{color:var(--orange);background:rgba(249,115,22,.1)}
+.sb-draft{color:var(--txt3);background:var(--bg3)}
+
+/* SKILL BARS */
+.skill-bars{display:flex;gap:2px;flex-shrink:0}
+.sbar{width:5px;height:12px}
+
+/* TASK */
+.task-row{display:flex;align-items:flex-start;gap:8px;padding:9px 14px;border-bottom:1px solid var(--border);
+  cursor:pointer;transition:background .15s;user-select:none}
+.task-row:last-child{border-bottom:none}
+.task-row:hover{background:var(--bg2)}
+.task-row.done{opacity:.38}
+.task-row.done .task-text{text-decoration:line-through;color:var(--txt3)}
+.task-priority{width:2px;border-radius:2px;align-self:stretch;flex-shrink:0;margin-top:2px;min-height:14px}
+.task-cb{width:13px;height:13px;border:1px solid var(--border2);flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center}
+.task-text{font-size:12px;color:var(--txt);flex:1;line-height:1.5}
+
+/* INPUT ROW */
+.input-row{display:flex;gap:0;padding:10px 14px;border-bottom:1px solid var(--border);background:rgba(255,255,255,.02)}
+.input-row input{flex:1;background:var(--bg3);border:1px solid var(--border2);border-right:none;
+  color:var(--txt);font-size:11px;padding:7px 10px;outline:none;transition:border-color .2s}
+.input-row input:focus{border-color:rgba(249,115,22,.5)}
+.input-row input::placeholder{color:var(--txt3)}
+.btn-send{background:var(--orange);border:none;color:#000;padding:0 12px;font-size:11px;font-weight:500;
+  letter-spacing:.5px;transition:background .2s;display:flex;align-items:center}
+.btn-send:hover{background:var(--orange2)}
+.btn-add{background:var(--bg3);border:1px solid var(--border2);color:var(--txt2);padding:0 10px;
+  font-size:14px;transition:background .2s}
+.btn-add:hover{background:var(--bg2);color:#fff}
+.cat-pills{display:flex;gap:4px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid rgba(42,42,42,.5);background:rgba(255,255,255,.01)}
+.cat-pill{font-size:9px;padding:2px 8px;border:1px solid var(--border);color:var(--txt3);background:none;letter-spacing:.5px;cursor:pointer;transition:all .15s}
+.cat-pill.active{border-color:rgba(249,115,22,.5);color:var(--orange);background:rgba(249,115,22,.08)}
+
+/* STORES */
+.store-card{background:var(--bg1);border:1px solid var(--border);padding:16px;
+  display:flex;flex-direction:column;gap:10px;transition:border-color .25s;position:relative;overflow:hidden}
+.store-card:hover{border-color:rgba(249,115,22,.3)}
+.store-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--orange),transparent);opacity:0;transition:opacity .3s}
+.store-card:hover::before{opacity:.6}
+.store-logo{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:#fff}
+.store-domain{font-size:10px;color:var(--txt3)}
+.store-stats{display:flex;gap:14px}
+.store-stat{display:flex;flex-direction:column;gap:2px}
+.store-stat-val{font-size:16px;color:#fff;font-weight:500}
+.store-stat-lbl{font-size:9px;color:var(--txt3);letter-spacing:1px;text-transform:uppercase}
+.store-actions{display:flex;gap:6px}
+.store-btn{flex:1;border:1px solid var(--border2);background:none;color:var(--txt2);
+  font-size:9px;letter-spacing:1px;padding:6px 0;text-align:center;text-transform:uppercase;
+  transition:all .2s;cursor:pointer}
+.store-btn:hover{border-color:var(--orange);color:var(--orange);background:rgba(249,115,22,.06)}
+.store-btn.primary{background:var(--orange);border-color:var(--orange);color:#000}
+.store-btn.primary:hover{background:var(--orange2)}
+.store-tag{position:absolute;top:12px;right:12px;font-size:8px;padding:2px 6px;border-radius:1px;letter-spacing:1px}
+
+/* YOUTUBE */
+.yt-placeholder{padding:20px 14px;display:flex;flex-direction:column;gap:12px}
+.yt-channel-row{display:flex;align-items:center;gap:12px}
+.yt-avatar{width:44px;height:44px;border-radius:50%;background:var(--bg3);border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--red);font-size:18px}
+.yt-channel-info{flex:1}
+.yt-channel-name{font-size:13px;color:#fff;font-weight:500}
+.yt-channel-sub{font-size:10px;color:var(--txt3);margin-top:1px}
+.yt-connect-btn{font-size:9px;padding:4px 10px;border:1px solid var(--border2);background:none;
+  color:var(--txt2);cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .2s}
+.yt-connect-btn:hover{border-color:var(--red);color:var(--red)}
+.yt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.yt-stat{background:var(--bg2);border:1px solid var(--border);padding:10px;text-align:center}
+.yt-stat-val{font-size:16px;color:#fff;font-weight:500}
+.yt-stat-lbl{font-size:9px;color:var(--txt3);letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.yt-video-list{display:flex;flex-direction:column;gap:6px}
+.yt-video-row{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg2);border:1px solid var(--border);
+  cursor:pointer;transition:border-color .2s}
+.yt-video-row:hover{border-color:rgba(248,113,113,.3)}
+.yt-thumb{width:56px;height:32px;background:var(--bg3);border:1px solid var(--border);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;color:var(--red);font-size:14px}
+.yt-vtitle{font-size:11px;color:var(--txt);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yt-vviews{font-size:10px;color:var(--txt3);flex-shrink:0}
+.yt-url-input{display:flex;gap:0}
+.yt-url-input input{flex:1;background:var(--bg3);border:1px solid var(--border2);border-right:none;
+  color:var(--txt);font-size:11px;padding:7px 10px;outline:none;transition:border-color .2s}
+.yt-url-input input:focus{border-color:rgba(248,113,113,.5)}
+.yt-url-input input::placeholder{color:var(--txt3)}
+.yt-url-btn{background:var(--red);border:none;color:#fff;padding:0 12px;font-size:10px;
+  letter-spacing:.5px;cursor:pointer;white-space:nowrap;transition:background .2s}
+.yt-url-btn:hover{background:#ef4444}
+.yt-pending{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:28px 14px;color:var(--txt3);text-align:center}
+.yt-pending svg{opacity:.3}
+
+/* SOCIAL HUB */
+.social-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px}
+@media(max-width:480px){.social-grid{grid-template-columns:1fr 1fr}}
+.social-card{background:var(--bg2);border:1px solid var(--border);padding:12px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;
+  transition:all .2s;text-align:center}
+.social-card:hover{border-color:var(--s-color);background:rgba(255,255,255,.02)}
+.social-icon{width:32px;height:32px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.social-name{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--txt2)}
+.social-handle{font-size:10px;color:var(--txt3)}
+.social-status{font-size:8px;padding:1px 5px;border-radius:1px;background:var(--bg3)}
+
+/* MAKE STATUS */
+.make-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.make-row:last-child{border-bottom:none}
+.make-row:hover{background:var(--bg2)}
+.make-icon{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.make-name{flex:1;font-size:11px;color:var(--txt)}
+.make-ops{font-size:10px;color:var(--txt3)}
+.make-badge{font-size:9px;padding:1px 6px;border-radius:2px}
+.mb-active{color:var(--green);background:rgba(74,222,128,.1)}
+.mb-paused{color:var(--yellow);background:rgba(250,204,21,.1)}
+.mb-err{color:var(--red);background:rgba(248,113,113,.1)}
+
+/* NOTIFY */
+#notify{position:fixed;bottom:24px;right:24px;z-index:9998;display:flex;flex-direction:column;gap:6px}
+.notif{background:var(--bg2);border:1px solid rgba(249,115,22,.4);color:var(--orange);
+  font-size:11px;padding:8px 14px;display:flex;align-items:center;gap-6px;
+  animation:slideUp .2s ease;pointer-events:none}
+@keyframes slideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* SECTION SPACING */
+.mb12{margin-bottom:12px}
+.mb20{margin-bottom:20px}
+.mb8{margin-bottom:8px}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2)}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:14px 24px;display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.footer-left{font-size:9px;color:var(--txt3);letter-spacing:1.5px;text-transform:uppercase}
+.footer-right{font-size:9px;color:var(--txt3)}
 </style>
 </head>
 <body>
-<div id="root"></div>
-<script type="text/babel">
-const { useState, useEffect } = React;
-const {
-  Activity, Zap, GitBranch, Terminal,
-  Brain, CheckSquare, Square, Plus, Send,
-  ChevronRight, Radio, Smartphone,
-  Globe, Layers, Shield
-} = LucideReact;
 
-// ─── CONFIG — drop your URL here ─────────────────────────────────────────────
-const APPS_SCRIPT_URL = "YOUR_APPS_SCRIPT_URL_HERE";
-
-async function fetchDashboardData() {
-  const res = await fetch(`${APPS_SCRIPT_URL}?action=get`);
-  return res.json();
-}
-async function postToSheet(payload) {
-  return fetch(APPS_SCRIPT_URL, {
-    method: "POST",
-    mode: "no-cors",
-    body: JSON.stringify(payload),
-  });
-}
-
-// ─── MOCK DATA ────────────────────────────────────────────────────────────────
-const MOCK = {
-  stats: { deploymentsThisWeek: 14, activeWorkflows: 3, assetsGenerated: 87, uptimePercent: 99.4 },
-  heatmap: Array.from({ length: 24 }, (_, h) => ({
-    hour: h,
-    value: [0,0,0,0,0,1,2,3,4,5,4,6,7,8,6,5,9,10,8,6,4,3,2,1][h],
-  })),
-  deployments: [
-    { id:1, name:"RAWx ENGINE — Liquid Refactor",        env:"Web",     repo:"handfilm.myshopify.com",    time:"2h ago",   status:"live",   branch:"main"   },
-    { id:2, name:"HANDFILM Bloom — CRT UI Push",         env:"Web",     repo:"github/handfilm-bloom",     time:"5h ago",   status:"live",   branch:"deploy" },
-    { id:3, name:"H&H Nexus — Apps Script Rebuild",      env:"Script",  repo:"drive.google.com/scripts",  time:"Yesterday",status:"live",   branch:"v2"     },
-    { id:4, name:"RAWx Pendulum Campaign — Asset Sync",  env:"Web",     repo:"handsandhead.myshopify.com",time:"2d ago",   status:"live",   branch:"main"   },
-    { id:5, name:"Make.com → Shopify Pipeline",          env:"Script",  repo:"make.com/scenario/847",     time:"3d ago",   status:"paused", branch:"prod"   },
-    { id:6, name:"APK Build — H&H Mobile Viewer",        env:"Android", repo:"github/hh-android",         time:"5d ago",   status:"draft",  branch:"v0.3"   },
-  ],
-  aiAssets: [
-    { id:1, type:"Article", title:"Bengal Textile Heritage — SEO Long Form",    engine:"Claude", tokens:"3,840", time:"1h ago",   status:"published" },
-    { id:2, type:"Image",   title:"Laxmi — Hypnotic Pendulum Series #07",       engine:"Grok",   res:"8K",       time:"3h ago",   status:"vault"     },
-    { id:3, type:"Article", title:"RAWx Brand Origin — Narrative Copy",         engine:"Gemini", tokens:"2,110", time:"6h ago",   status:"draft"     },
-    { id:4, type:"Image",   title:"H&H Nexus — Supply Chain Schematic",         engine:"Grok",   res:"4K",       time:"Yesterday",status:"vault"     },
-    { id:5, type:"Prompt",  title:"Laxmi Character Consistency Pack v3",        engine:"Claude", tokens:"890",   time:"2d ago",   status:"active"    },
-    { id:6, type:"Article", title:"Make.com Zero-Touch Pipeline — Tutorial",    engine:"Claude", tokens:"4,200", time:"3d ago",   status:"published" },
-  ],
-  skills: [
-    { id:1, name:"Bunny Stream CDN Integration",              category:"Infrastructure", date:"Jun 3, 2026",  level:3 },
-    { id:2, name:"Shopify Liquid — Serverless Video Engine",  category:"Shopify",        date:"May 28, 2026", level:4 },
-    { id:3, name:"AI Character Consistency Prompting",        category:"AI/ML",          date:"May 20, 2026", level:4 },
-    { id:4, name:"Make.com → Claude API Pipeline",            category:"Automation",     date:"May 14, 2026", level:5 },
-    { id:5, name:"GitHub Pages Static Deployment",            category:"DevOps",         date:"May 7, 2026",  level:2 },
-    { id:6, name:"Google Apps Script Web App API",            category:"Backend",        date:"Apr 29, 2026", level:3 },
-    { id:7, name:"HTML5 Canvas Ad Preview Tools",             category:"Frontend",       date:"Apr 21, 2026", level:3 },
-    { id:8, name:"Jellyfin Self-Hosted Media Server",         category:"Infrastructure", date:"Apr 10, 2026", level:2 },
-  ],
-  tasks: [
-    { id:1, text:"Publish RAWx digital product to Shopify — automation blueprint", done:false, priority:"high" },
-    { id:2, text:"Wire Apps Script endpoint to Bloom tracker app",                 done:false, priority:"high" },
-    { id:3, text:"Finalize Laxmi Pendulum Series — 10-frame sequence",             done:false, priority:"med"  },
-    { id:4, text:"Migrate H&H Nexus content calendar to new template",            done:true,  priority:"med"  },
-    { id:5, text:"Audit Make.com scenarios — remove stale triggers",               done:false, priority:"low"  },
-    { id:6, text:"Update Bunny Stream library metadata sync script",               done:true,  priority:"med"  },
-  ],
-};
-
-// ─── HELPERS ──────────────────────────────────────────────────────────────────
-const envIcon  = e => e==="Android" ? <Smartphone size={11}/> : e==="Script" ? <Terminal size={11}/> : <Globe size={11}/>;
-const envColor = e => e==="Android" ? "text-emerald-400 bg-emerald-400/10 border-emerald-400/30"
-                    : e==="Script"  ? "text-violet-400 bg-violet-400/10 border-violet-400/30"
-                                    : "text-orange-400 bg-orange-400/10 border-orange-400/30";
-const statusDot  = s => s==="live" ? "bg-orange-400" : s==="paused" ? "bg-yellow-500" : "bg-zinc-600";
-const aiTypeColor= t => t==="Image"  ? "text-cyan-400 border-cyan-400/30 bg-cyan-400/10"
-                      : t==="Prompt" ? "text-violet-400 border-violet-400/30 bg-violet-400/10"
-                                     : "text-orange-400 border-orange-400/30 bg-orange-400/10";
-const skillLevel = l => Array.from({length:5},(_,i)=>(
-  <span key={i} style={{display:"inline-block",width:6,height:12,marginRight:2,background:i<l?"#fb923c":"#3f3f46"}}/>
-));
-const catColor   = c => ({Infrastructure:"text-cyan-400",Shopify:"text-green-400","AI/ML":"text-violet-400",
-  Automation:"text-orange-400",DevOps:"text-yellow-400",Backend:"text-blue-400",Frontend:"text-pink-400"})[c]||"text-zinc-400";
-const priorityBar= p => p==="high"?"bg-orange-500":p==="med"?"bg-yellow-600":"bg-zinc-600";
-
-function Pulse() {
-  return (
-    <span style={{position:"relative",display:"inline-flex",width:8,height:8}}>
-      <span style={{position:"absolute",inset:0,borderRadius:"50%",background:"#fb923c",opacity:.75,animation:"ping 1s cubic-bezier(0,0,.2,1) infinite"}}/>
-      <span style={{position:"relative",borderRadius:"50%",width:8,height:8,background:"#fb923c"}}/>
-    </span>
-  );
-}
-
-function StatCard({icon,label,value,sub,accent}) {
-  return (
-    <div className="relative border border-zinc-800 bg-zinc-950 p-4 overflow-hidden group hover:border-orange-500/40 transition-colors duration-300">
-      <div className="flex items-start justify-between mb-3">
-        <span className="text-zinc-600">{icon}</span>
-        <span className={`text-xs font-mono ${accent||"text-orange-400"}`}>{sub}</span>
-      </div>
-      <div className="font-mono text-3xl font-bold text-white tracking-tight">{value}</div>
-      <div className="text-xs text-zinc-500 mt-1 uppercase tracking-widest">{label}</div>
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 14 14"><polyline points="3,7 7,3 11,7"/><line x1="7" y1="3" x2="7" y2="11"/></svg>
     </div>
-  );
-}
+    <div>
+      <div class="logo-name">RAKIB<span>.</span>OS</div>
+      <div class="logo-sub">Master Command Center — v5.0</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="topbar-meta">
+      <span style="color:var(--green)">▲</span> 3 ACTIVE FLOWS
+    </div>
+    <div class="topbar-meta">
+      <span style="color:var(--cyan)">◈</span> 99.4% UPTIME
+    </div>
+    <div id="clock">00:00:00</div>
+    <div class="pulse-dot"></div>
+  </div>
+</div>
 
-function HeatMap({data}) {
-  const max = Math.max(...data.map(d=>d.value));
-  return (
-    <div className="border border-zinc-800 bg-zinc-950 p-4">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs uppercase tracking-widest text-zinc-500 font-mono">24H Activity Pulse</span>
-        <Activity size={14} className="text-orange-500"/>
+<div class="wrap">
+
+  <!-- ── SECTION 1: HUD STATS ── -->
+  <div class="mb8"><div class="section-title">System HUD</div></div>
+  <div class="g4 mb20" id="stat-grid">
+    <div class="stat-card">
+      <div class="stat-top"><span style="color:var(--txt3)">⎇</span><span class="stat-sub" style="color:var(--orange)">↑3 vs last wk</span></div>
+      <div class="stat-val" id="s-deploys">14</div>
+      <div class="stat-lbl">Deployments / Week</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top"><span style="color:var(--txt3)">◎</span><span class="stat-sub" style="color:var(--green)">LIVE NOW</span></div>
+      <div class="stat-val" style="color:var(--green)" id="s-flows">3</div>
+      <div class="stat-lbl">Active Workflows</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top"><span style="color:var(--txt3)">✦</span><span class="stat-sub" style="color:var(--violet)">30d rolling</span></div>
+      <div class="stat-val" style="color:var(--violet)" id="s-assets">87</div>
+      <div class="stat-lbl">AI Assets Generated</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top"><span style="color:var(--txt3)">◈</span><span class="stat-sub" style="color:var(--cyan)">30d avg</span></div>
+      <div class="stat-val" style="color:var(--cyan)" id="s-uptime">99.4%</div>
+      <div class="stat-lbl">System Uptime</div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 2: HEATMAP ── -->
+  <div class="card mb20">
+    <div class="card-head">
+      <div class="card-head-left">
+        <svg class="card-icon" viewBox="0 0 14 14" fill="none" stroke="var(--orange)" stroke-width="1.5" stroke-linecap="round"><polyline points="1,10 4,6 7,8 10,3 13,5"/></svg>
+        <span class="card-label">24H Activity Pulse</span>
       </div>
-      <div className="flex items-end gap-0.5 h-10">
-        {data.map(d=>(
-          <div key={d.hour} title={`${d.hour}:00 — ${d.value} ops`}
-            className="flex-1 transition-all duration-300 cursor-default"
-            style={{height:`${max>0?(d.value/max)*100:4}%`,minHeight:3,
-              background:d.value>7?"#fb923c":d.value>4?"#7c3aed":d.value>1?"#374151":"#1c1c1c"}}
-          />
-        ))}
+      <span class="card-meta" id="hmap-peak">peak: 18:00</span>
+    </div>
+    <div id="heatmap"></div>
+  </div>
+
+  <!-- ── SECTION 3: STORES + DEPLOYMENT ── -->
+  <div class="mb8"><div class="section-title">Store Network</div></div>
+  <div class="g3 mb20">
+
+    <!-- HANDFILM Store -->
+    <div class="store-card">
+      <div class="store-tag" style="background:rgba(249,115,22,.15);color:var(--orange)">ACTIVE</div>
+      <div>
+        <div class="store-logo">HANDFILM</div>
+        <div class="store-domain">handfilm.myshopify.com</div>
       </div>
-      <div className="flex justify-between mt-1">
-        <span className="text-[10px] font-mono text-zinc-700">00:00</span>
-        <span className="text-[10px] font-mono text-zinc-700">12:00</span>
-        <span className="text-[10px] font-mono text-zinc-700">23:00</span>
+      <div class="store-stats">
+        <div class="store-stat"><div class="store-stat-val" style="color:var(--orange)">12</div><div class="store-stat-lbl">Products</div></div>
+        <div class="store-stat"><div class="store-stat-val">3</div><div class="store-stat-lbl">Orders</div></div>
+        <div class="store-stat"><div class="store-stat-val" style="color:var(--green)">↑ 4%</div><div class="store-stat-lbl">Conv.</div></div>
+      </div>
+      <div class="store-actions">
+        <button class="store-btn primary" onclick="openLink('https://handfilm.myshopify.com/admin')">Admin</button>
+        <button class="store-btn" onclick="openLink('https://handfilm.myshopify.com')">Storefront</button>
+        <button class="store-btn" onclick="openLink('https://handfilm.myshopify.com/admin/analytics')">Analytics</button>
       </div>
     </div>
-  );
-}
 
-function DeploymentFeed({items}) {
-  return (
-    <div className="border border-zinc-800 bg-zinc-950">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
-        <div className="flex items-center gap-2">
-          <GitBranch size={14} className="text-orange-500"/>
-          <span className="text-xs uppercase tracking-widest text-zinc-400 font-mono">Deployment Feed</span>
-        </div>
-        <Pulse/>
+    <!-- H&H Store -->
+    <div class="store-card">
+      <div class="store-tag" style="background:rgba(74,222,128,.1);color:var(--green)">LIVE</div>
+      <div>
+        <div class="store-logo">HANDS <span style="color:var(--orange)">&</span> HEAD</div>
+        <div class="store-domain">handsandhead.com</div>
       </div>
-      <div className="divide-y divide-zinc-900">
-        {items.map(d=>(
-          <div key={d.id} className="flex items-start gap-3 px-4 py-3 hover:bg-zinc-900/50 transition-colors">
-            <div className={`w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0 ${statusDot(d.status)}`}/>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm text-zinc-200 font-medium truncate">{d.name}</span>
-                <span className={`inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 border rounded ${envColor(d.env)}`}>
-                  {envIcon(d.env)} {d.env}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-[11px] text-zinc-600 font-mono truncate">{d.repo}</span>
-                <ChevronRight size={10} className="text-zinc-700 flex-shrink-0"/>
-                <span className="text-[11px] text-zinc-600 font-mono">{d.branch}</span>
-              </div>
-            </div>
-            <span className="text-[11px] font-mono text-zinc-600 flex-shrink-0 mt-0.5">{d.time}</span>
+      <div class="store-stats">
+        <div class="store-stat"><div class="store-stat-val" style="color:var(--orange)">34</div><div class="store-stat-lbl">Products</div></div>
+        <div class="store-stat"><div class="store-stat-val">9</div><div class="store-stat-lbl">Orders</div></div>
+        <div class="store-stat"><div class="store-stat-val" style="color:var(--green)">↑ 7%</div><div class="store-stat-lbl">Conv.</div></div>
+      </div>
+      <div class="store-actions">
+        <button class="store-btn primary" onclick="openLink('https://handsandhead.com/admin')">Admin</button>
+        <button class="store-btn" onclick="openLink('https://handsandhead.com')">Storefront</button>
+        <button class="store-btn" onclick="openLink('https://handsandhead.com/admin/analytics')">Analytics</button>
+      </div>
+    </div>
+
+    <!-- H&H Nexus -->
+    <div class="store-card">
+      <div class="store-tag" style="background:rgba(167,139,250,.1);color:var(--violet)">NEXUS</div>
+      <div>
+        <div class="store-logo">H<span style="color:var(--orange)">&</span>H NEXUS</div>
+        <div class="store-domain">Apparel Intelligence · Supply Chain</div>
+      </div>
+      <div class="store-stats">
+        <div class="store-stat"><div class="store-stat-val" style="color:var(--violet)">6</div><div class="store-stat-lbl">Clients</div></div>
+        <div class="store-stat"><div class="store-stat-val">2</div><div class="store-stat-lbl">Active</div></div>
+        <div class="store-stat"><div class="store-stat-val" style="color:var(--cyan)">B2B</div><div class="store-stat-lbl">Mode</div></div>
+      </div>
+      <div class="store-actions">
+        <button class="store-btn primary" onclick="notify('H&H Nexus portal coming soon')">Portal</button>
+        <button class="store-btn" onclick="notify('Opening pipeline dashboard')">Pipeline</button>
+        <button class="store-btn" onclick="notify('Opening client docs')">Docs</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── SECTION 4: MAIN GRID — Deploy + AI + Tasks + Skills ── -->
+  <div class="mb8"><div class="section-title">Operations Feed</div></div>
+  <div class="gcol2 mb20">
+
+    <!-- LEFT: Deploy Feed + AI Asset Vault -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+
+      <!-- DEPLOYMENT FEED -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-head-left">
+            <svg class="card-icon" viewBox="0 0 14 14" fill="none" stroke="var(--orange)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="1" x2="7" y2="9"/><polyline points="4,4 7,1 10,4"/><path d="M2,9v3h10V9"/></svg>
+            <span class="card-label">Deployment Feed</span>
           </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function AIAssetLog({items}) {
-  return (
-    <div className="border border-zinc-800 bg-zinc-950">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
-        <div className="flex items-center gap-2">
-          <Brain size={14} className="text-violet-400"/>
-          <span className="text-xs uppercase tracking-widest text-zinc-400 font-mono">AI Asset Vault</span>
+          <div style="display:flex;align-items:center;gap:6px"><div class="pulse-dot" style="width:5px;height:5px"></div><span class="card-meta">LIVE</span></div>
         </div>
-        <span className="text-[10px] font-mono text-zinc-600">{items.length} ASSETS</span>
+        <div id="deploy-feed"></div>
       </div>
-      <div className="divide-y divide-zinc-900">
-        {items.map(a=>(
-          <div key={a.id} className="flex items-center gap-3 px-4 py-3 hover:bg-zinc-900/50 transition-colors">
-            <div className={`text-[10px] font-mono px-1.5 py-0.5 border rounded flex-shrink-0 ${aiTypeColor(a.type)}`}>
-              {a.type.toUpperCase()}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-sm text-zinc-200 truncate">{a.title}</div>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-[10px] font-mono text-zinc-600">{a.engine}</span>
-                <span className="text-zinc-800">·</span>
-                <span className="text-[10px] font-mono text-zinc-600">{a.res||a.tokens}</span>
-              </div>
-            </div>
-            <div className="flex flex-col items-end gap-1">
-              <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                a.status==="published"?"text-green-400 bg-green-400/10":
-                a.status==="active"?"text-orange-400 bg-orange-400/10":
-                a.status==="vault"?"text-cyan-400 bg-cyan-400/10":"text-zinc-500 bg-zinc-800"}`}>{a.status}</span>
-              <span className="text-[10px] font-mono text-zinc-700">{a.time}</span>
-            </div>
+
+      <!-- AI ASSET VAULT -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-head-left">
+            <svg class="card-icon" viewBox="0 0 14 14" fill="none" stroke="var(--violet)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="5" r="3"/><path d="M2,13c0-2.8,2.2-5,5-5s5,2.2,5,5"/></svg>
+            <span class="card-label">AI Asset Vault</span>
           </div>
-        ))}
+          <span class="card-meta" id="asset-count">6 ASSETS</span>
+        </div>
+        <div id="ai-feed"></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Tasks + Knowledge Matrix -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+
+      <!-- TASK QUEUE -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-head-left">
+            <svg class="card-icon" viewBox="0 0 14 14" fill="none" stroke="var(--orange)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="1" width="12" height="12" rx="1"/><polyline points="4,7 6,9 10,5"/></svg>
+            <span class="card-label">Execution Queue</span>
+          </div>
+          <span class="card-meta" id="task-meta">0 OPEN</span>
+        </div>
+        <div class="input-row">
+          <input id="task-input" placeholder="+ QUEUE NEW TASK" onkeydown="if(event.key==='Enter')addTask()"/>
+          <button class="btn-add" onclick="addTask()">+</button>
+        </div>
+        <div id="task-list"></div>
+      </div>
+
+      <!-- KNOWLEDGE MATRIX -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-head-left">
+            <svg class="card-icon" viewBox="0 0 14 14" fill="none" stroke="var(--cyan)" stroke-width="1.5" stroke-linecap="round"><rect x="1" y="1" width="4" height="4"/><rect x="9" y="1" width="4" height="4"/><rect x="1" y="9" width="4" height="4"/><rect x="9" y="9" width="4" height="4"/><line x1="5" y1="3" x2="9" y2="3"/><line x1="5" y1="11" x2="9" y2="11"/><line x1="3" y1="5" x2="3" y2="9"/><line x1="11" y1="5" x2="11" y2="9"/></svg>
+            <span class="card-label">Knowledge Matrix</span>
+          </div>
+          <span class="card-meta" id="skill-count">8 NODES</span>
+        </div>
+        <div class="input-row">
+          <input id="skill-input" placeholder="+ LOG NEW SKILL ACQUISITION" onkeydown="if(event.key==='Enter')addSkill()"/>
+          <button class="btn-send" onclick="addSkill()">LOG</button>
+        </div>
+        <div class="cat-pills" id="cat-pills"></div>
+        <div id="skill-list"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── SECTION 5: YOUTUBE + SOCIAL + MAKE ── -->
+  <div class="mb8"><div class="section-title">Channels · Socials · Automations</div></div>
+  <div class="gcol3 mb20">
+
+    <!-- YOUTUBE -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-head-left">
+          <svg class="card-icon" viewBox="0 0 14 14" fill="none" stroke="var(--red)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="12" height="9" rx="2"/><polygon points="6,6 9,7.5 6,9" fill="var(--red)" stroke="none"/></svg>
+          <span class="card-label">YouTube Channels</span>
+        </div>
+        <span class="card-meta" id="yt-status-label">NOT CONNECTED</span>
+      </div>
+      <div id="yt-section">
+        <div class="yt-pending">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="var(--red)" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="6" width="28" height="20" rx="4"/><polygon points="13,12 21,16 13,20" fill="var(--red)" stroke="none"/></svg>
+          <div style="font-size:11px;color:var(--txt2);margin-top:4px">Connect your channel</div>
+          <div style="font-size:10px;color:var(--txt3)">Paste a video or channel URL to link</div>
+        </div>
+        <div class="yt-placeholder">
+          <div class="yt-url-input">
+            <input id="yt-url" placeholder="https://youtube.com/@yourchannel" onkeydown="if(event.key==='Enter')connectYT()"/>
+            <button class="yt-url-btn" onclick="connectYT()">CONNECT</button>
+          </div>
+          <div id="yt-channels-list"></div>
+        </div>
       </div>
     </div>
-  );
+
+    <!-- SOCIAL HUB -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-head-left">
+          <svg class="card-icon" viewBox="0 0 14 14" fill="none" stroke="var(--pink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="3" r="2"/><circle cx="3" cy="7" r="2"/><circle cx="11" cy="11" r="2"/><line x1="5" y1="6" x2="9" y2="4"/><line x1="5" y1="8" x2="9" y2="10"/></svg>
+          <span class="card-label">Social Hub</span>
+        </div>
+        <span class="card-meta">6 PLATFORMS</span>
+      </div>
+      <div class="social-grid" id="social-grid"></div>
+    </div>
+
+    <!-- MAKE.COM WORKFLOWS -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-head-left">
+          <svg class="card-icon" viewBox="0 0 14 14" fill="none" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round"><circle cx="3" cy="7" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="11" cy="11" r="2"/><line x1="5" y1="6.5" x2="9" y2="4"/><line x1="5" y1="7.5" x2="9" y2="10"/></svg>
+          <span class="card-label">Make.com Workflows</span>
+        </div>
+        <span class="card-meta">
+          <span style="color:var(--green)">3</span> / 5 ACTIVE
+        </span>
+      </div>
+      <div id="make-list"></div>
+    </div>
+
+  </div>
+
+</div><!-- /wrap -->
+
+<footer>
+  <div class="footer-left">RAKIB.OS · HANDS &amp; HEAD · RAWX · HANDFILM · H&amp;H NEXUS</div>
+  <div class="footer-right" id="footer-api">APPS SCRIPT: <span style="color:var(--txt3)">DISCONNECTED</span></div>
+</footer>
+
+<div id="notify"></div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────────
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby2ZcCduKXYZGEZw-wXRclpb-TPjis0d2vjAQYWRdie3AXVQBJEwnag2OeL3m5-24tH/exec";
+
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const deployments = [
+  { name:"RAWx ENGINE — Liquid Refactor",       env:"Web",     repo:"handfilm.myshopify.com",    time:"2h ago",    status:"live",   branch:"main"   },
+  { name:"HANDFILM Bloom — CRT UI Push",         env:"Web",     repo:"github/handfilm-bloom",     time:"5h ago",    status:"live",   branch:"deploy" },
+  { name:"H&H Nexus — Apps Script Rebuild",      env:"Script",  repo:"drive.google.com/scripts",  time:"Yesterday", status:"live",   branch:"v2"     },
+  { name:"RAWx Pendulum Campaign — Asset Sync",  env:"Web",     repo:"handsandhead.myshopify.com",time:"2d ago",    status:"live",   branch:"main"   },
+  { name:"Make.com → Shopify Pipeline",          env:"Script",  repo:"make.com/scenario/847",     time:"3d ago",    status:"paused", branch:"prod"   },
+  { name:"APK Build — H&H Mobile Viewer",        env:"Android", repo:"github/hh-android",         time:"5d ago",    status:"draft",  branch:"v0.3"   },
+];
+
+const aiAssets = [
+  { type:"Article", title:"Bengal Textile Heritage — SEO Long Form",    engine:"Claude",  meta:"3,840 tkn",  time:"1h ago",    status:"published" },
+  { type:"Image",   title:"Laxmi — Hypnotic Pendulum Series #07",       engine:"Grok",    meta:"8K RAW",     time:"3h ago",    status:"vault"     },
+  { type:"Article", title:"RAWx Brand Origin — Narrative Copy",         engine:"Gemini",  meta:"2,110 tkn",  time:"6h ago",    status:"draft"     },
+  { type:"Image",   title:"H&H Nexus — Supply Chain Schematic",         engine:"Grok",    meta:"4K RAW",     time:"Yesterday", status:"vault"     },
+  { type:"Prompt",  title:"Laxmi Character Consistency Pack v3",        engine:"Claude",  meta:"890 tkn",    time:"2d ago",    status:"active"    },
+  { type:"Article", title:"Make.com Zero-Touch Pipeline — Tutorial",    engine:"Claude",  meta:"4,200 tkn",  time:"3d ago",    status:"published" },
+];
+
+let skills = [
+  { name:"Bunny Stream CDN Integration",              category:"Infrastructure", date:"Jun 3",   level:3 },
+  { name:"Shopify Liquid — Serverless Video Engine",  category:"Shopify",        date:"May 28",  level:4 },
+  { name:"AI Character Consistency Prompting",        category:"AI/ML",          date:"May 20",  level:4 },
+  { name:"Make.com → Claude API Pipeline",            category:"Automation",     date:"May 14",  level:5 },
+  { name:"GitHub Pages Static Deployment",            category:"DevOps",         date:"May 7",   level:2 },
+  { name:"Google Apps Script Web App API",            category:"Backend",        date:"Apr 29",  level:3 },
+  { name:"HTML5 Canvas Ad Preview Tools",             category:"Frontend",       date:"Apr 21",  level:3 },
+  { name:"Jellyfin Self-Hosted Media Server",         category:"Infrastructure", date:"Apr 10",  level:2 },
+];
+
+let tasks = [
+  { id:1, text:"Publish RAWx digital product — automation blueprint", done:false, priority:"high" },
+  { id:2, text:"Wire Apps Script endpoint to Bloom tracker",           done:false, priority:"high" },
+  { id:3, text:"Finalize Laxmi Pendulum Series — 10-frame sequence",   done:false, priority:"med"  },
+  { id:4, text:"Migrate H&H Nexus content calendar to new template",  done:true,  priority:"med"  },
+  { id:5, text:"Audit Make.com scenarios — remove stale triggers",     done:false, priority:"low"  },
+  { id:6, text:"Update Bunny Stream metadata sync script",             done:true,  priority:"med"  },
+];
+
+const heatData = [0,0,0,0,0,1,2,3,4,5,4,6,7,8,6,5,9,10,8,6,4,3,2,1];
+
+const makeFlows = [
+  { name:"Drive → Claude → Shopify Publish",   ops:"1,240", status:"active"  },
+  { name:"Make → Buffer Social Post Scheduler", ops:"892",   status:"active"  },
+  { name:"Shopify → Google Sheet Sync",         ops:"3,102", status:"active"  },
+  { name:"Webhook → APK Notify Pipeline",       ops:"44",    status:"paused"  },
+  { name:"Grok Image → Drive Auto-Vault",       ops:"218",   status:"paused"  },
+];
+
+const socials = [
+  { name:"Instagram",  handle:"@rakibhimon",    color:"#e1306c", icon:"📸", url:"https://instagram.com",  status:"active" },
+  { name:"LinkedIn",   handle:"Rakib Himon",    color:"#0077b5", icon:"💼", url:"https://linkedin.com",   status:"active" },
+  { name:"GitHub",     handle:"@handfilm",      color:"#6e5494", icon:"⌥",  url:"https://github.com",     status:"active" },
+  { name:"Behance",    handle:"Rakib Himon",    color:"#053eff", icon:"✦",  url:"https://behance.net",    status:"active" },
+  { name:"X / Twitter",handle:"@rakibhimon",   color:"#1da1f2", icon:"✗",  url:"https://x.com",          status:"idle"   },
+  { name:"WhatsApp",   handle:"+880 ·········", color:"#25d366", icon:"◎",  url:"https://wa.me",          status:"active" },
+];
+
+const cats = ["Frontend","Backend","AI/ML","Shopify","Automation","DevOps","Infrastructure"];
+let activeCat = "Shopify";
+let ytChannels = JSON.parse(localStorage.getItem('ytChannels')||'[]');
+let nextTaskId = 100;
+
+// ─── CLOCK ────────────────────────────────────────────────────────────────────
+function updateClock(){
+  const t=new Date();
+  document.getElementById('clock').textContent=
+    t.toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(updateClock,1000); updateClock();
+
+// ─── NOTIFY ───────────────────────────────────────────────────────────────────
+function notify(msg){
+  const el=document.createElement('div');
+  el.className='notif';
+  el.innerHTML='<span style="color:var(--orange);margin-right:8px">⚡</span>'+msg;
+  document.getElementById('notify').appendChild(el);
+  setTimeout(()=>el.remove(),2800);
 }
 
-function KnowledgeMatrix({items,onAdd}) {
-  const [input,setInput] = useState("");
-  const [cat,setCat]     = useState("Frontend");
-  const [loading,setLoading] = useState(false);
-  const cats = ["Frontend","Backend","AI/ML","Shopify","Automation","DevOps","Infrastructure"];
-  const submit = async () => {
-    if (!input.trim()) return;
-    setLoading(true);
-    await onAdd({name:input,category:cat});
-    setInput(""); setLoading(false);
+// ─── OPEN LINK ────────────────────────────────────────────────────────────────
+function openLink(url){window.open(url,'_blank');}
+
+// ─── HEATMAP ─────────────────────────────────────────────────────────────────
+function renderHeatmap(){
+  const c=document.getElementById('heatmap');
+  const max=Math.max(...heatData);
+  let peakH=heatData.indexOf(max);
+  document.getElementById('hmap-peak').textContent='peak: '+String(peakH).padStart(2,'0')+':00';
+  c.innerHTML=heatData.map((v,h)=>{
+    const pct=max>0?Math.max((v/max)*100,4):4;
+    const bg=v>7?'var(--orange)':v>4?'var(--violet)':v>1?'#374151':'#1c1c1c';
+    return `<div class="hbar" title="${h}:00 — ${v} ops" style="height:${pct}%;background:${bg}"></div>`;
+  }).join('');
+}
+
+// ─── DEPLOY FEED ──────────────────────────────────────────────────────────────
+function renderDeploy(){
+  const envTag={
+    Web:    '<span class="tag tag-web">◎ Web</span>',
+    Script: '<span class="tag tag-script">⌥ Script</span>',
+    Android:'<span class="tag tag-android">◈ Android</span>',
   };
-  return (
-    <div className="border border-zinc-800 bg-zinc-950">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
-        <div className="flex items-center gap-2">
-          <Layers size={14} className="text-cyan-400"/>
-          <span className="text-xs uppercase tracking-widest text-zinc-400 font-mono">Knowledge Matrix</span>
-        </div>
-        <span className="text-[10px] font-mono text-zinc-600">{items.length} NODES</span>
-      </div>
-      <div className="px-4 py-3 border-b border-zinc-800/60 bg-zinc-900/30">
-        <div className="flex gap-2 mb-2">
-          <input className="flex-1 bg-zinc-900 border border-zinc-700 text-sm text-zinc-200 font-mono px-3 py-2 focus:outline-none focus:border-orange-500/60 placeholder-zinc-700"
-            placeholder="+ LOG NEW SKILL ACQUISITION" value={input}
-            onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&submit()}/>
-          <button onClick={submit} disabled={loading}
-            className="px-3 py-2 bg-orange-500 hover:bg-orange-400 disabled:bg-zinc-700 text-black text-xs font-mono font-bold transition-colors flex items-center gap-1">
-            {loading?<Radio size={12} className="animate-spin"/>:<Send size={12}/>}
-          </button>
-        </div>
-        <div className="flex gap-1 flex-wrap">
-          {cats.map(c=>(
-            <button key={c} onClick={()=>setCat(c)}
-              className={`text-[10px] font-mono px-2 py-0.5 border transition-colors ${
-                cat===c?"border-orange-500/50 text-orange-400 bg-orange-500/10":"border-zinc-800 text-zinc-600 hover:border-zinc-600"}`}>
-              {c}
-            </button>
-          ))}
+  const dotColor={live:'var(--orange)',paused:'var(--yellow)',draft:'var(--txt3)'};
+  document.getElementById('deploy-feed').innerHTML=deployments.map(d=>`
+    <div class="feed-row">
+      <div class="feed-dot" style="background:${dotColor[d.status]||'var(--txt3)'}${d.status==='live'?';box-shadow:0 0 6px var(--orange)':''}"></div>
+      <div class="feed-body">
+        <div class="feed-name">${d.name}</div>
+        <div class="feed-sub">
+          <span class="feed-repo">${d.repo}</span>
+          <span style="color:var(--txt3);font-size:10px">›</span>
+          <span style="font-size:10px;color:var(--txt3)">${d.branch}</span>
+          ${envTag[d.env]||''}
         </div>
       </div>
-      <div className="divide-y divide-zinc-900">
-        {items.map(s=>(
-          <div key={s.id} className="flex items-center gap-3 px-4 py-3 hover:bg-zinc-900/50 transition-colors">
-            <div className="flex items-center flex-shrink-0">{skillLevel(s.level)}</div>
-            <div className="flex-1 min-w-0"><span className="text-sm text-zinc-200">{s.name}</span></div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <span className={`text-[10px] font-mono ${catColor(s.category)}`}>{s.category}</span>
-              <span className="text-[10px] font-mono text-zinc-700 hidden sm:block">{s.date}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+      <div class="feed-time">${d.time}</div>
+    </div>`).join('');
 }
 
-function TaskQueue({items,onToggle,onAdd}) {
-  const [input,setInput] = useState("");
-  const add = async () => { if(!input.trim()) return; await onAdd(input); setInput(""); };
-  const open = items.filter(t=>!t.done), done = items.filter(t=>t.done);
-  return (
-    <div className="border border-zinc-800 bg-zinc-950">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
-        <div className="flex items-center gap-2">
-          <CheckSquare size={14} className="text-orange-500"/>
-          <span className="text-xs uppercase tracking-widest text-zinc-400 font-mono">Execution Queue</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono text-orange-400">{open.length} OPEN</span>
-          <span className="text-zinc-700">·</span>
-          <span className="text-[10px] font-mono text-zinc-600">{done.length} DONE</span>
-        </div>
+// ─── AI ASSET FEED ────────────────────────────────────────────────────────────
+function renderAI(){
+  const tc={Article:'at-article',Image:'at-image',Prompt:'at-prompt'};
+  const sc={published:'sb-pub',vault:'sb-vault',active:'sb-active',draft:'sb-draft'};
+  document.getElementById('asset-count').textContent=aiAssets.length+' ASSETS';
+  document.getElementById('ai-feed').innerHTML=aiAssets.map(a=>`
+    <div class="feed-row">
+      <span class="asset-type ${tc[a.type]||''}">${a.type.toUpperCase()}</span>
+      <div class="feed-body">
+        <div class="feed-name" style="font-size:11px">${a.title}</div>
+        <div style="font-size:10px;color:var(--txt3);margin-top:2px">${a.engine} · ${a.meta}</div>
       </div>
-      <div className="flex px-4 py-3 border-b border-zinc-800/60 bg-zinc-900/30">
-        <input className="flex-1 bg-zinc-900 border border-zinc-700 text-sm text-zinc-200 font-mono px-3 py-2 focus:outline-none focus:border-orange-500/60 placeholder-zinc-700"
-          placeholder="+ QUEUE NEW TASK" value={input}
-          onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&add()}/>
-        <button onClick={add} className="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-400 hover:text-white transition-colors">
-          <Plus size={14}/>
-        </button>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+        <span class="status-badge ${sc[a.status]||''}">${a.status}</span>
+        <span style="font-size:10px;color:var(--txt3)">${a.time}</span>
       </div>
-      <div className="divide-y divide-zinc-900">
-        {[...open,...done].map(t=>(
-          <div key={t.id} className={`flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-zinc-900/50 transition-colors ${t.done?"opacity-40":""}`}
-            onClick={()=>onToggle(t.id)}>
-            <div className={`w-0.5 self-stretch flex-shrink-0 rounded-full mt-1 ${priorityBar(t.priority)}`} style={{minHeight:14}}/>
-            {t.done
-              ? <CheckSquare size={14} className="text-zinc-600 flex-shrink-0 mt-0.5"/>
-              : <Square      size={14} className="text-zinc-500 flex-shrink-0 mt-0.5"/>}
-            <span className={`text-sm flex-1 leading-relaxed ${t.done?"line-through text-zinc-600":"text-zinc-300"}`}>{t.text}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+    </div>`).join('');
 }
 
-function TopBar({stats}) {
-  const [time,setTime] = useState(new Date());
-  useEffect(()=>{ const id=setInterval(()=>setTime(new Date()),1000); return ()=>clearInterval(id); },[]);
-  return (
-    <div className="border-b border-zinc-800 bg-zinc-950 sticky top-0 z-50">
-      <div className="flex items-center justify-between px-4 sm:px-6 py-3">
-        <div className="flex items-center gap-3">
-          <div className="w-6 h-6 bg-orange-500 flex items-center justify-center flex-shrink-0">
-            <Zap size={14} className="text-black"/>
-          </div>
-          <div>
-            <div className="text-sm font-mono font-bold text-white tracking-widest uppercase">
-              RAKIB<span className="text-orange-500">.</span>OS
-            </div>
-            <div className="text-[10px] font-mono text-zinc-600 hidden sm:block">MASTER COMMAND CENTER — v4.1</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-4 sm:gap-6">
-          <div className="hidden md:flex items-center gap-4">
-            <div className="flex items-center gap-1.5">
-              <Pulse/>
-              <span className="text-[11px] font-mono text-zinc-400">{stats.activeWorkflows} ACTIVE FLOWS</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Shield size={11} className="text-green-400"/>
-              <span className="text-[11px] font-mono text-zinc-400">{stats.uptimePercent}% UPTIME</span>
-            </div>
-          </div>
-          <div className="text-xs font-mono text-zinc-500 tabular-nums">
-            {time.toLocaleTimeString("en-US",{hour12:false})}
-          </div>
-          <div style={{width:6,height:6,borderRadius:"50%",background:"#fb923c",animation:"pulse 2s cubic-bezier(.4,0,.6,1) infinite"}}/>
-        </div>
+// ─── SKILLS ───────────────────────────────────────────────────────────────────
+const catColors={Infrastructure:'var(--cyan)',Shopify:'var(--green)','AI/ML':'var(--violet)',
+  Automation:'var(--orange)',DevOps:'var(--yellow)',Backend:'#60a5fa',Frontend:'var(--pink)'};
+
+function renderCatPills(){
+  document.getElementById('cat-pills').innerHTML=cats.map(c=>
+    `<button class="cat-pill${c===activeCat?' active':''}" onclick="setSkillCat('${c}')">${c}</button>`
+  ).join('');
+}
+function setSkillCat(c){activeCat=c;renderCatPills();}
+
+function renderSkills(){
+  document.getElementById('skill-count').textContent=skills.length+' NODES';
+  document.getElementById('skill-list').innerHTML=skills.map(s=>`
+    <div class="feed-row">
+      <div class="skill-bars">${Array.from({length:5},(_,i)=>`<div class="sbar" style="background:${i<s.level?'var(--orange)':'var(--bg3)'}"></div>`).join('')}</div>
+      <div class="feed-body" style="margin-left:4px"><span style="font-size:11px;color:var(--txt)">${s.name}</span></div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px">
+        <span style="font-size:9px;color:${catColors[s.category]||'var(--txt3)'}">${s.category}</span>
+        <span style="font-size:9px;color:var(--txt3)">${s.date}</span>
       </div>
-    </div>
-  );
+    </div>`).join('');
 }
 
-function App() {
-  const [data,setData]         = useState(MOCK);
-  const [notification,setNote] = useState(null);
-
-  // ── Uncomment to load live data on mount ──
-  // useEffect(()=>{ fetchDashboardData().then(setData).catch(()=>{}); },[]);
-
-  const notify = (msg) => { setNote(msg); setTimeout(()=>setNote(null),3000); };
-
-  const handleAddSkill = async ({name,category}) => {
-    const s = { id:Date.now(), name, category,
-      date: new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}), level:1 };
-    setData(d=>({...d,skills:[s,...d.skills]}));
-    notify(`Skill logged: ${name}`);
-    // await postToSheet({ action:"addSkill", ...s });
-  };
-  const handleAddTask = async (text) => {
-    const t = { id:Date.now(), text, done:false, priority:"med" };
-    setData(d=>({...d,tasks:[t,...d.tasks]}));
-    notify("Task queued");
-    // await postToSheet({ action:"addTask", ...t });
-  };
-  const handleToggleTask = async (id) => {
-    setData(d=>({...d,tasks:d.tasks.map(t=>t.id===id?{...t,done:!t.done}:t)}));
-    // await postToSheet({ action:"toggleTask", id });
-  };
-
-  return (
-    <div className="min-h-screen bg-[#080808] text-zinc-300" style={{fontFamily:"'DM Mono','Fira Code',monospace"}}>
-      <div className="pointer-events-none fixed inset-0 z-50 opacity-[0.02]"
-        style={{backgroundImage:"repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,.03) 2px,rgba(255,255,255,.03) 4px)"}}/>
-      <TopBar stats={data.stats}/>
-      {notification && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-2 border border-orange-500/50 text-orange-400 text-xs font-mono bg-zinc-950"
-          style={{animation:"fadeIn .2s ease"}}>
-          <Zap size={11}/> {notification}
-        </div>
-      )}
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-          <StatCard icon={<GitBranch size={16}/>} label="Deployments / Week"  value={data.stats.deploymentsThisWeek} sub="↑ 3 vs last wk"/>
-          <StatCard icon={<Radio size={16}/>}     label="Active Workflows"    value={data.stats.activeWorkflows}    sub="LIVE NOW"    accent="text-green-400"/>
-          <StatCard icon={<Brain size={16}/>}     label="AI Assets Generated" value={data.stats.assetsGenerated}    sub="30d rolling" accent="text-violet-400"/>
-          <StatCard icon={<Shield size={16}/>}    label="System Uptime %"     value={`${data.stats.uptimePercent}%`} sub="30d avg"   accent="text-cyan-400"/>
-        </div>
-        <div className="mb-6"><HeatMap data={data.heatmap}/></div>
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-          <div className="xl:col-span-2 flex flex-col gap-4">
-            <DeploymentFeed items={data.deployments}/>
-            <AIAssetLog items={data.aiAssets}/>
-          </div>
-          <div className="flex flex-col gap-4">
-            <TaskQueue items={data.tasks} onToggle={handleToggleTask} onAdd={handleAddTask}/>
-            <KnowledgeMatrix items={data.skills} onAdd={handleAddSkill}/>
-          </div>
-        </div>
-        <div className="flex items-center justify-between mt-8 pt-4 border-t border-zinc-900">
-          <span className="text-[10px] font-mono text-zinc-700">RAKIB.OS · HANDS & HEAD · RAWX · HANDFILM · H&H NEXUS</span>
-          <span className="text-[10px] font-mono text-zinc-700">APPS SCRIPT: DISCONNECTED</span>
-        </div>
-      </div>
-      <style>{`
-        @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
-        @keyframes ping    { 75%,100%{transform:scale(2);opacity:0} }
-        @keyframes pulse   { 0%,100%{opacity:1} 50%{opacity:.5} }
-      `}</style>
-    </div>
-  );
+function addSkill(){
+  const inp=document.getElementById('skill-input');
+  const name=inp.value.trim();
+  if(!name)return;
+  skills.unshift({name,category:activeCat,date:'Jun 5',level:1});
+  inp.value='';
+  renderSkills();
+  notify('Skill logged: '+name);
+  // postToSheet({action:'addSkill',name,category:activeCat});
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+// ─── TASKS ────────────────────────────────────────────────────────────────────
+const pColor={high:'var(--orange)',med:'var(--yellow)',low:'var(--txt3)'};
+
+function renderTasks(){
+  const open=tasks.filter(t=>!t.done);
+  const done=tasks.filter(t=>t.done);
+  document.getElementById('task-meta').innerHTML=
+    `<span style="color:var(--orange)">${open.length} OPEN</span> · <span>${done.length} DONE</span>`;
+  document.getElementById('task-list').innerHTML=[...open,...done].map(t=>`
+    <div class="task-row${t.done?' done':''}" onclick="toggleTask(${t.id})">
+      <div class="task-priority" style="background:${pColor[t.priority]}"></div>
+      <div class="task-cb">${t.done?'<svg width="9" height="9" viewBox="0 0 9 9" fill="none" stroke="var(--orange)" stroke-width="1.5" stroke-linecap="round"><polyline points="1.5,4.5 3.5,6.5 7.5,2.5"/></svg>':''}</div>
+      <div class="task-text">${t.text}</div>
+    </div>`).join('');
+}
+
+function toggleTask(id){
+  tasks=tasks.map(t=>t.id===id?{...t,done:!t.done}:t);
+  renderTasks();
+  // postToSheet({action:'toggleTask',id});
+}
+
+function addTask(){
+  const inp=document.getElementById('task-input');
+  const text=inp.value.trim();
+  if(!text)return;
+  tasks.unshift({id:nextTaskId++,text,done:false,priority:'med'});
+  inp.value='';
+  renderTasks();
+  notify('Task queued');
+  // postToSheet({action:'addTask',text});
+}
+
+// ─── MAKE WORKFLOWS ───────────────────────────────────────────────────────────
+function renderMake(){
+  const sc={active:'mb-active',paused:'mb-paused',error:'mb-err'};
+  const dc={active:'var(--green)',paused:'var(--yellow)',error:'var(--red)'};
+  document.getElementById('make-list').innerHTML=makeFlows.map(m=>`
+    <div class="make-row">
+      <div class="make-icon" style="background:${dc[m.status]}${m.status==='active'?';box-shadow:0 0 5px '+dc[m.status]:''}"></div>
+      <div class="make-name">${m.name}</div>
+      <div class="make-ops" style="margin-right:8px">${m.ops} ops</div>
+      <span class="make-badge ${sc[m.status]}">${m.status}</span>
+    </div>`).join('');
+}
+
+// ─── SOCIAL HUB ───────────────────────────────────────────────────────────────
+function renderSocial(){
+  document.getElementById('social-grid').innerHTML=socials.map(s=>`
+    <div class="social-card" onclick="openLink('${s.url}')" style="--s-color:${s.color}">
+      <div class="social-icon" style="background:${s.color}1a;color:${s.color}">${s.icon}</div>
+      <div class="social-name">${s.name}</div>
+      <div class="social-handle">${s.handle}</div>
+      <div class="social-status" style="color:${s.status==='active'?'var(--green)':'var(--txt3)'}">${s.status}</div>
+    </div>`).join('');
+}
+
+// ─── YOUTUBE ──────────────────────────────────────────────────────────────────
+function connectYT(){
+  const url=document.getElementById('yt-url').value.trim();
+  if(!url){notify('Enter a YouTube URL first');return;}
+  // Extract channel name from URL
+  let name=url;
+  const atMatch=url.match(/@([^\/\?]+)/);
+  const cMatch=url.match(/channel\/([^\/\?]+)/);
+  if(atMatch) name='@'+atMatch[1];
+  else if(cMatch) name=cMatch[1];
+  else name=url.split('/').filter(Boolean).pop()||url;
+
+  ytChannels.push({name,url,subs:'—',views:'—',videos:'—',added:new Date().toLocaleDateString()});
+  localStorage.setItem('ytChannels',JSON.stringify(ytChannels));
+  document.getElementById('yt-url').value='';
+  renderYT();
+  notify('Channel linked: '+name);
+}
+
+function removeYT(i){
+  ytChannels.splice(i,1);
+  localStorage.setItem('ytChannels',JSON.stringify(ytChannels));
+  renderYT();
+}
+
+function renderYT(){
+  const statusLabel=document.getElementById('yt-status-label');
+  const list=document.getElementById('yt-channels-list');
+  if(ytChannels.length===0){
+    statusLabel.textContent='NOT CONNECTED';
+    statusLabel.style.color='var(--txt3)';
+    list.innerHTML='';
+    return;
+  }
+  statusLabel.textContent=ytChannels.length+' CHANNEL'+(ytChannels.length>1?'S':'');
+  statusLabel.style.color='var(--red)';
+  list.innerHTML=ytChannels.map((ch,i)=>`
+    <div style="background:var(--bg2);border:1px solid var(--border);padding:10px 12px;display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <div style="width:32px;height:32px;border-radius:50%;background:rgba(248,113,113,.15);border:1px solid rgba(248,113,113,.3);
+        display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--red);font-size:14px">▶</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ch.name}</div>
+        <div style="font-size:9px;color:var(--txt3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ch.url}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        <button onclick="openLink('${ch.url}')" style="font-size:9px;padding:3px 8px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);color:var(--red);cursor:pointer;letter-spacing:.5px">OPEN</button>
+        <button onclick="removeYT(${i})" style="font-size:9px;padding:3px 8px;background:var(--bg3);border:1px solid var(--border);color:var(--txt3);cursor:pointer">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+renderHeatmap();
+renderDeploy();
+renderAI();
+renderCatPills();
+renderSkills();
+renderTasks();
+renderMake();
+renderSocial();
+renderYT();
+
+// ─── APPS SCRIPT (uncomment to go live) ──────────────────────────────────────
+// async function loadLiveData(){
+//   try{
+//     const r=await fetch(APPS_SCRIPT_URL+'?action=get');
+//     const d=await r.json();
+//     if(d.tasks) tasks=d.tasks;
+//     if(d.skills) skills=d.skills;
+//     renderTasks(); renderSkills();
+//     document.getElementById('footer-api').innerHTML=
+//       'APPS SCRIPT: <span style="color:var(--green)">CONNECTED</span>';
+//   }catch(e){}
+// }
+// async function postToSheet(payload){
+//   fetch(APPS_SCRIPT_URL,{method:'POST',mode:'no-cors',body:JSON.stringify(payload)});
+// }
+// loadLiveData();
 </script>
 </body>
 </html>
